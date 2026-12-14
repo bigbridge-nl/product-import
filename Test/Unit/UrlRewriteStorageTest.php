@@ -63,6 +63,21 @@ class UrlRewriteStorageTest extends \PHPUnit\Framework\TestCase
         $this->assertSame([['new.html', '1']], $this->replacedPathsAndProducts());
     }
 
+    public function testChunkWithOnlySkippedRewritesDoesNotStopLaterChunks()
+    {
+        $urlRewrites = [];
+        for ($i = 0; $i < Magento2DbConnection::REQUEST_PATHS_PER_CHUNK; $i++) {
+            $urlRewrites[] = $this->rewrite(1, 'cms.html', 0, 0);
+        }
+        $urlRewrites[] = $this->rewrite(1, 'product.html', 0, 0);
+
+        $this->replace([
+            'cms.html' => ['request_path' => 'cms.html', 'entity_type' => 'cms-page', 'redirect_type' => '0'],
+        ], $urlRewrites);
+
+        $this->assertSame([['product.html', '1']], $this->replacedPathsAndProducts());
+    }
+
     private function rewrite(int $productId, string $requestPath, int $redirectType, int $categoryId): UrlRewrite
     {
         $targetPath = 'catalog/product/view/id/' . $productId . ($categoryId ? '/category/' . $categoryId : '');

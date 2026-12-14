@@ -495,7 +495,7 @@ class UrlRewriteStorage
             }
 
             if (empty($replacingUrlRewrites)) {
-                return;
+                continue;
             }
 
             // perform the REPLACE INTO url_rewrite

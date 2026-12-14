@@ -4,7 +4,7 @@
 
 Based on a pull request by Bob Horvers: `$config->handleProductRewrites = ImportConfig::SKIP_PRODUCT_REWRITES` (cli / web api: `url-rewrites=skip`) skips product url rewrites during the import. Run `bin/magento bigbridge:product:urlrewrite` afterwards.
 
-Fixes a duplicate key error on catalog_url_rewrite_product_category when two rewrites in one batch had the same request path.
+Fixes a duplicate key error on catalog_url_rewrite_product_category when two rewrites in one batch had the same request path, and missing url rewrites for a store view after a chunk in which all rewrites were skipped.
 
 # 1.7.4 : Simplify access to core config data 
 
