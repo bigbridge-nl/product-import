@@ -39,8 +39,11 @@ class ImageTest extends \PHPUnit\Framework\TestCase
 
     public function testPathPart()
     {
-        $this->assertSame("https://example.com/a/duck1.jpg", Image::getPathPart("https://example.com/a/duck1.jpg?ts=1#x"));
-        $this->assertSame("https://example.com/a/duck1.jpg", Image::getPathPart("https://example.com/a/duck1.jpg"));
+        $this->assertSame("/a/duck1.jpg", Image::getPathPart("https://example.com/a/duck1.jpg?ts=1#x"));
+        $this->assertSame("/a/duck1.jpg", Image::getPathPart("https://example.com/a/duck1.jpg"));
+        $this->assertSame("/a/duck1.jpg", Image::getPathPart("//example.com/a/duck1.jpg?w=1"));
+        $this->assertSame("", Image::getPathPart("https://example.com?x=1"));
+        $this->assertSame("http:///example.com/a.jpg", Image::getPathPart("http:///example.com/a.jpg"));
         $this->assertSame("/var/import/what?.jpg", Image::getPathPart("/var/import/what?.jpg"));
     }
 

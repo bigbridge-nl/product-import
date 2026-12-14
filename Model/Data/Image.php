@@ -79,15 +79,21 @@ class Image
     }
 
     /**
-     * Strips the query and fragment from a url, so they don't end up in file names; file paths are returned as is.
+     * Returns the path of a url, so its query and fragment stay out of file names; file paths are returned as is.
      */
     public static function getPathPart(string $imagePath): string
     {
-        if (preg_match(ImageStorage::URL_PATTERN, $imagePath)) {
-            return preg_replace('/[?#].*$/s', '', $imagePath);
+        if (!preg_match(ImageStorage::URL_PATTERN, $imagePath)) {
+            return $imagePath;
         }
 
-        return $imagePath;
+        $path = parse_url($imagePath, PHP_URL_PATH);
+
+        if ($path === false) {
+            return $imagePath;
+        }
+
+        return $path ?? '';
     }
 
     /**
