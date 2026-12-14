@@ -2,6 +2,8 @@
 
 namespace BigBridge\ProductImport\Model\Data;
 
+use BigBridge\ProductImport\Model\Resource\Storage\ImageStorage;
+
 /**
  * @author Patrick van Bergen
  */
@@ -30,7 +32,8 @@ class Image
         $this->imagePath = trim($imagePath);
         $this->enabled = true;
 
-        $this->defaultStoragePath = $this->createStoragePath($imagePath);
+        // trimmed, because a leading space hides a url from getPathPart()
+        $this->defaultStoragePath = $this->createStoragePath($this->imagePath);
     }
 
     public function getImagePath(): string
@@ -59,7 +62,7 @@ class Image
 
     public function createStoragePath(string $imagePath)
     {
-        $imageBase = basename($imagePath);
+        $imageBase = basename(self::getPathPart($imagePath));
 
         $c1 = $c2 = '_';
 
@@ -73,6 +76,18 @@ class Image
         }
 
         return "/{$c1}/{$c2}/{$imageBase}";
+    }
+
+    /**
+     * Strips the query and fragment from a url, so they don't end up in file names; file paths are returned as is.
+     */
+    public static function getPathPart(string $imagePath): string
+    {
+        if (preg_match(ImageStorage::URL_PATTERN, $imagePath)) {
+            return preg_replace('/[?#].*$/s', '', $imagePath);
+        }
+
+        return $imagePath;
     }
 
     /**
