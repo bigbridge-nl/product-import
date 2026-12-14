@@ -489,7 +489,9 @@ class UrlRewriteStorage
 
                 $existingRewrites[$requestPath] = ['redirect_type' => $redirectType, 'entity_type' => 'product'];
 
-                $replacingUrlRewrites[] = $urlRewrite;
+                // REPLACE INTO keeps only the last row per request path, so drop the earlier one (unset keeps write order)
+                unset($replacingUrlRewrites[$requestPath]);
+                $replacingUrlRewrites[$requestPath] = $urlRewrite;
             }
 
             if (empty($replacingUrlRewrites)) {
