@@ -789,4 +789,76 @@ class UrlRewriteTest extends \Magento\TestFramework\TestCase\AbstractController
 
         $this->metadata->saveRewritesHistory = $keep;
     }
+
+    /**
+     * @throws Exception
+     */
+    public function testSkipProductRewrites()
+    {
+        $objectManager = \Magento\TestFramework\Helper\Bootstrap::getObjectManager();
+
+        $this->metadata = $objectManager->get(MetaData::class);
+
+        $keep = $this->metadata->saveRewritesHistory;
+        $this->metadata->saveRewritesHistory = true;
+        $this->metadata->valueSerializer = new SerializeValueSerializer();
+
+        $importer = self::$factory->createImporter(new ImportConfig());
+
+        $product1 = new SimpleProduct('8-product-import');
+        $product1->setAttributeSetByName("Default");
+        $product1->global()->setName("Skip Rewrites");
+        $product1->global()->setPrice("2.75");
+        $product1->global()->setVisibility(ProductStoreView::VISIBILITY_IN_CATALOG);
+        $product1->global()->setUrlKey('skip-rewrites-product-import');
+
+        $importer->importSimpleProduct($product1);
+        $importer->flush();
+
+        $expectedRewrites = [
+            ["product", "skip-rewrites-product-import.html", "catalog/product/view/id/{$product1->id}", "0", "1", "1", null],
+        ];
+
+        $this->doAsserts($expectedRewrites, [], $product1, $product1);
+
+        // skipped: a changed url_key and a new product leave url_rewrite as it is
+
+        $config = new ImportConfig();
+        $config->handleProductRewrites = ImportConfig::SKIP_PRODUCT_REWRITES;
+
+        $importer = self::$factory->createImporter($config);
+
+        $product1->global()->setUrlKey('skip-rewrites-changed-product-import');
+
+        $product2 = new SimpleProduct('9-product-import');
+        $product2->setAttributeSetByName("Default");
+        $product2->global()->setName("Skip Rewrites New");
+        $product2->global()->setPrice("2.75");
+        $product2->global()->setVisibility(ProductStoreView::VISIBILITY_IN_CATALOG);
+        $product2->global()->setUrlKey('skip-rewrites-new-product-import');
+
+        $importer->importSimpleProduct($product1);
+        $importer->importSimpleProduct($product2);
+        $importer->flush();
+
+        $this->doAsserts($expectedRewrites, [], $product1, $product2);
+
+        // the default updates them again
+
+        $importer = self::$factory->createImporter(new ImportConfig());
+
+        $importer->importSimpleProduct($product1);
+        $importer->importSimpleProduct($product2);
+        $importer->flush();
+
+        $expectedRewrites = [
+            ["product", "skip-rewrites-changed-product-import.html", "catalog/product/view/id/{$product1->id}", "0", "1", "1", null],
+            ["product", "skip-rewrites-product-import.html", "skip-rewrites-changed-product-import.html", "301", "1", "0", serialize([])],
+            ["product", "skip-rewrites-new-product-import.html", "catalog/product/view/id/{$product2->id}", "0", "1", "1", null],
+        ];
+
+        $this->doAsserts($expectedRewrites, [], $product1, $product2);
+
+        $this->metadata->saveRewritesHistory = $keep;
+    }
 }

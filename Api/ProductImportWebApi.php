@@ -31,6 +31,7 @@ class ProductImportWebApi implements ProductImportWebApiInterface
     const OPTION_EMPTY_TEXT = "empty-text";
     const OPTION_EMPTY_NON_TEXT = "empty-non-text";
     const OPTION_SKIP_XSD = "skip-xsd";
+    const OPTION_URL_REWRITES = 'url-rewrites';
     const OPTION_REDIRECTS = 'redirects';
     const OPTION_CATEGORY_PATH_URLS = "category-path-urls";
     const OPTION_M2EPRO = "m2epro";
@@ -164,6 +165,10 @@ class ProductImportWebApi implements ProductImportWebApiInterface
 
         if (isset($parameters[self::OPTION_PRODUCT_TYPE_CHANGE])) {
             $config->productTypeChange = $parameters[self::OPTION_PRODUCT_TYPE_CHANGE];
+        }
+
+        if (isset($parameters[self::OPTION_URL_REWRITES])) {
+            $config->handleProductRewrites = $parameters[self::OPTION_URL_REWRITES];
         }
 
         if (isset($parameters[self::OPTION_REDIRECTS])) {

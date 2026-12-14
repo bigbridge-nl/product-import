@@ -189,7 +189,7 @@ class ProductStorage
         $this->productEntityStorage->checkIfIdsExist($products);
 
         // distinguish between inserts and updates (and assign ids)
-        [, $updateProducts] = $this->assignProductIds($products);
+        list(, $updateProducts) = $this->assignProductIds($products);
 
         // replace reference(s) with ids; changes $product->errors
         $this->referenceResolver->resolveExternalReferences($products, $config);
@@ -311,7 +311,7 @@ class ProductStorage
         // start by removing old structures and setting attributes (virtual!)
         $this->productTypeChanger->performTypeChanges($validUpdateProducts);
 
-        [$upsertAttributes, $deleteAttributes] = $this->separateUpsertsFromDeletes($validProducts, $config);
+        list($upsertAttributes, $deleteAttributes) = $this->separateUpsertsFromDeletes($validProducts, $config);
 
         $this->productEntityStorage->insertMainTable($validInsertProducts);
         $this->productEntityStorage->updateMainTable($validUpdateProducts);
@@ -346,7 +346,7 @@ class ProductStorage
         $this->tierPriceStorage->updateTierPrices($validProducts);
 
         // url_rewrite (must be done after url_key and category_id)
-        if ($config->handleRewrites) {
+        if ($config->handleProductRewrites !== ImportConfig::SKIP_PRODUCT_REWRITES) {
             $this->urlRewriteStorage->updateRewrites(
                 $validProducts,
                 $config->handleRedirects === ImportConfig::KEEP_REDIRECTS,

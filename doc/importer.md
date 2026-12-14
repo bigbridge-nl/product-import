@@ -686,6 +686,14 @@ This is how to get rid of these rewrites:
 
 Note that this will also remove existing category path product url redirects.
 
+To skip product url rewrites, for example to speed up a large import, use
+
+    $config->handleProductRewrites = "skip";
+
+Product urls then go out of date: new products get no url, and changes to url_key, visibility or categories are ignored. The options above do nothing in this mode. Run the [Url Rewrite Tool](url-rewrite-tool.md) afterwards (it takes the same options):
+
+    bin/magento bigbridge:product:urlrewrite
+
 ## Custom options
 
 Magento allows you to specify unique "attributes" to a product that are applicable to that single product alone. These are called custom options.
