@@ -3,8 +3,11 @@
 namespace BigBridge\ProductImport\Test\Integration;
 
 use Exception;
+use ReflectionMethod;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use BigBridge\ProductImport\Api\Data\ProductStoreView;
+use BigBridge\ProductImport\Model\Data\UrlRewrite;
+use BigBridge\ProductImport\Model\Resource\Storage\UrlRewriteStorage;
 use BigBridge\ProductImport\Model\Resource\Resolver\CategoryImporter;
 use BigBridge\ProductImport\Model\Resource\Serialize\JsonValueSerializer;
 use BigBridge\ProductImport\Model\Resource\Serialize\SerializeValueSerializer;
@@ -788,5 +791,217 @@ class UrlRewriteTest extends \Magento\TestFramework\TestCase\AbstractController
         $this->doAsserts($expectedRewrites, $expectedIndexes, $product1, $product1);
 
         $this->metadata->saveRewritesHistory = $keep;
+    }
+
+    /**
+     * @throws Exception
+     */
+    public function testSkipProductRewrites()
+    {
+        $objectManager = \Magento\TestFramework\Helper\Bootstrap::getObjectManager();
+
+        $this->metadata = $objectManager->get(MetaData::class);
+
+        $keep = $this->metadata->saveRewritesHistory;
+        $this->metadata->saveRewritesHistory = true;
+        $this->metadata->valueSerializer = new SerializeValueSerializer();
+
+        $importer = self::$factory->createImporter(new ImportConfig());
+
+        $product1 = new SimpleProduct('8-product-import');
+        $product1->setAttributeSetByName("Default");
+        $product1->global()->setName("Skip Rewrites");
+        $product1->global()->setPrice("2.75");
+        $product1->global()->setVisibility(ProductStoreView::VISIBILITY_IN_CATALOG);
+        $product1->global()->setUrlKey('skip-rewrites-product-import');
+
+        $importer->importSimpleProduct($product1);
+        $importer->flush();
+
+        $expectedRewrites = [
+            ["product", "skip-rewrites-product-import.html", "catalog/product/view/id/{$product1->id}", "0", "1", "1", null],
+        ];
+
+        $this->doAsserts($expectedRewrites, [], $product1, $product1);
+
+        // skipped: a changed url_key and a new product leave url_rewrite as it is
+
+        $config = new ImportConfig();
+        $config->handleProductRewrites = ImportConfig::SKIP_PRODUCT_REWRITES;
+
+        $importer = self::$factory->createImporter($config);
+
+        $product1->global()->setUrlKey('skip-rewrites-changed-product-import');
+
+        $product2 = new SimpleProduct('9-product-import');
+        $product2->setAttributeSetByName("Default");
+        $product2->global()->setName("Skip Rewrites New");
+        $product2->global()->setPrice("2.75");
+        $product2->global()->setVisibility(ProductStoreView::VISIBILITY_IN_CATALOG);
+        $product2->global()->setUrlKey('skip-rewrites-new-product-import');
+
+        $importer->importSimpleProduct($product1);
+        $importer->importSimpleProduct($product2);
+        $importer->flush();
+
+        $this->doAsserts($expectedRewrites, [], $product1, $product2);
+
+        // the default updates them again
+
+        $importer = self::$factory->createImporter(new ImportConfig());
+
+        $importer->importSimpleProduct($product1);
+        $importer->importSimpleProduct($product2);
+        $importer->flush();
+
+        $expectedRewrites = [
+            ["product", "skip-rewrites-changed-product-import.html", "catalog/product/view/id/{$product1->id}", "0", "1", "1", null],
+            ["product", "skip-rewrites-product-import.html", "skip-rewrites-changed-product-import.html", "301", "1", "0", serialize([])],
+            ["product", "skip-rewrites-new-product-import.html", "catalog/product/view/id/{$product2->id}", "0", "1", "1", null],
+        ];
+
+        $this->doAsserts($expectedRewrites, [], $product1, $product2);
+
+        $this->metadata->saveRewritesHistory = $keep;
+    }
+
+    /**
+     * An old redirect of one product and the new url of another product in the same batch share a request path.
+     *
+     * @throws Exception
+     */
+    public function testSameRequestPathInOneBatch()
+    {
+        $objectManager = \Magento\TestFramework\Helper\Bootstrap::getObjectManager();
+
+        $this->metadata = $objectManager->get(MetaData::class);
+
+        $keep = $this->metadata->saveRewritesHistory;
+        $this->metadata->saveRewritesHistory = true;
+        $this->metadata->valueSerializer = new SerializeValueSerializer();
+
+        $importer = self::$factory->createImporter(new ImportConfig());
+
+        $product1 = new SimpleProduct('10-product-import');
+        $product1->setAttributeSetByName("Default");
+        $product1->addCategoriesByGlobalName(["Default Category/Taken Paths"]);
+        $product1->global()->setName("Taken Path One");
+        $product1->global()->setPrice("2.75");
+        $product1->global()->setVisibility(ProductStoreView::VISIBILITY_IN_CATALOG);
+        $product1->global()->setUrlKey('taken-product-import');
+
+        $product2 = new SimpleProduct('11-product-import');
+        $product2->setAttributeSetByName("Default");
+        $product2->addCategoriesByGlobalName(["Default Category/Taken Paths"]);
+        $product2->global()->setName("Taken Path Two");
+        $product2->global()->setPrice("2.75");
+        $product2->global()->setVisibility(ProductStoreView::VISIBILITY_IN_CATALOG);
+        $product2->global()->setUrlKey('b-product-import');
+
+        $importer->importSimpleProduct($product1);
+        $importer->importSimpleProduct($product2);
+        $importer->flush();
+
+        $categoryId = $product1->getCategoryIds()[0];
+
+        // product 1 moves away from "taken", leaving 301's behind
+        $product1->global()->setUrlKey('a-product-import');
+        $importer->importSimpleProduct($product1);
+        $importer->flush();
+
+        // Magento links its own category redirects to the category; the importer's 301's are not linked
+        self::$db->execute("
+            INSERT INTO `{$this->metadata->urlRewriteProductCategoryTable}` (`url_rewrite_id`, `category_id`, `product_id`)
+            SELECT `url_rewrite_id`, ?, ? FROM `{$this->metadata->urlRewriteTable}`
+            WHERE `store_id` = 1 AND `request_path` = 'taken-paths/taken-product-import.html'
+        ", [$categoryId, $product1->id]);
+
+        // in one batch, product 1 rewrites its 301's and product 2 takes the "taken" url
+        $product1->global()->setUrlKey('a2-product-import');
+        $product2->global()->setUrlKey('taken-product-import');
+
+        $importer->importSimpleProduct($product1);
+        $importer->importSimpleProduct($product2);
+        $importer->flush();
+
+        $expectedRewrites = [
+            ["product", "a2-product-import.html", "catalog/product/view/id/{$product1->id}", "0", "1", "1", null],
+            ["product", "a-product-import.html", "a2-product-import.html", "301", "1", "0", serialize([])],
+            ["product", "taken-paths/a2-product-import.html", "catalog/product/view/id/{$product1->id}/category/{$categoryId}", "0", "1", "1",
+                serialize(['category_id' => (string)$categoryId])],
+            ["product", "taken-paths/a-product-import.html", "taken-paths/a2-product-import.html", "301", "1", "0",
+                serialize(['category_id' => (string)$categoryId])],
+
+            ["product", "taken-product-import.html", "catalog/product/view/id/{$product2->id}", "0", "1", "1", null],
+            ["product", "b-product-import.html", "taken-product-import.html", "301", "1", "0", serialize([])],
+            ["product", "taken-paths/taken-product-import.html", "catalog/product/view/id/{$product2->id}/category/{$categoryId}", "0", "1", "1",
+                serialize(['category_id' => (string)$categoryId])],
+            ["product", "taken-paths/b-product-import.html", "taken-paths/taken-product-import.html", "301", "1", "0",
+                serialize(['category_id' => (string)$categoryId])],
+        ];
+
+        $expectedIndexes = [
+            [(string)$categoryId, $product1->id],
+            [(string)$categoryId, $product2->id],
+        ];
+
+        $this->doAsserts($expectedRewrites, $expectedIndexes, $product1, $product2);
+
+        $takenPath = self::$db->fetchAllNonAssoc("
+            SELECT R.`entity_id`, R.`redirect_type`, E.`category_id`, E.`product_id`
+            FROM `{$this->metadata->urlRewriteTable}` R
+            LEFT JOIN `{$this->metadata->urlRewriteProductCategoryTable}` E ON E.`url_rewrite_id` = R.`url_rewrite_id`
+            WHERE R.`store_id` = 1 AND R.`request_path` = 'taken-paths/taken-product-import.html'
+        ");
+
+        $this->assertEquals([[$product2->id, '0', (string)$categoryId, $product2->id]], $takenPath);
+
+        $this->metadata->saveRewritesHistory = $keep;
+    }
+
+    /**
+     * A chunk in which every rewrite is skipped must not stop the chunks after it.
+     *
+     * @throws Exception
+     */
+    public function testChunkWithOnlySkippedRewrites()
+    {
+        $objectManager = \Magento\TestFramework\Helper\Bootstrap::getObjectManager();
+
+        $this->metadata = $objectManager->get(MetaData::class);
+        $this->metadata->valueSerializer = new SerializeValueSerializer();
+
+        /** @var UrlRewriteStorage $storage */
+        $storage = $objectManager->get(UrlRewriteStorage::class);
+
+        self::$db->execute("
+            INSERT INTO `{$this->metadata->urlRewriteTable}` (`entity_type`, `entity_id`, `request_path`, `target_path`, `redirect_type`, `store_id`, `is_autogenerated`)
+            VALUES ('cms-page', 1, 'cms-chunk-product-import.html', 'cms/page/view/page_id/1', 0, 1, 1)
+        ");
+
+        // a full chunk of rewrites that lose from the cms page, then one more
+        $urlRewrites = [];
+        for ($i = 0; $i < Magento2DbConnection::REQUEST_PATHS_PER_CHUNK; $i++) {
+            $urlRewrites[] = new UrlRewrite(null, 1, 'cms-chunk-product-import.html', 'catalog/product/view/id/1', 0, 1, 0, 1, false);
+        }
+        $urlRewrites[] = new UrlRewrite(null, 1, 'chunk-product-import.html', 'catalog/product/view/id/1', 0, 1, 0, 1, false);
+
+        (new ReflectionMethod($storage, 'replaceUrlRewrites'))->invoke($storage, 1, $urlRewrites);
+
+        $actual = self::$db->fetchAllNonAssoc("
+            SELECT `request_path`, `entity_type` FROM `{$this->metadata->urlRewriteTable}`
+            WHERE `store_id` = 1 AND `request_path` IN ('cms-chunk-product-import.html', 'chunk-product-import.html')
+            ORDER BY `request_path`
+        ");
+
+        self::$db->execute("
+            DELETE FROM `{$this->metadata->urlRewriteTable}`
+            WHERE `store_id` = 1 AND `request_path` IN ('cms-chunk-product-import.html', 'chunk-product-import.html')
+        ");
+
+        $this->assertEquals([
+            ['chunk-product-import.html', 'product'],
+            ['cms-chunk-product-import.html', 'cms-page'],
+        ], $actual);
     }
 }

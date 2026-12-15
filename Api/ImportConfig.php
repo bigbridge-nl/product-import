@@ -215,6 +215,16 @@ class ImportConfig
     const PRODUCT_TYPE_CHANGE_NON_DESTRUCTIVE = 'non-destructive'; // allow only product type changes that do not delete data
 
     /**
+     * How to handle product url_rewrites?
+     *
+     * @var string
+     */
+    public $handleProductRewrites = self::UPDATE_PRODUCT_REWRITES;
+
+    const UPDATE_PRODUCT_REWRITES = "update"; // create, update and remove the url_rewrites of the imported products
+    const SKIP_PRODUCT_REWRITES = "skip"; // leave product url_rewrites untouched (auto-created categories still get theirs); run bigbridge:product:urlrewrite afterwards
+
+    /**
      * How to handle url_rewrite 301 redirects?
      *
      * @var string

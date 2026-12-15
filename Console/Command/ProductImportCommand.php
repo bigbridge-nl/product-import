@@ -37,6 +37,7 @@ class ProductImportCommand extends Command
     const OPTION_EMPTY_TEXT = "empty-text";
     const OPTION_EMPTY_NON_TEXT = "empty-non-text";
     const OPTION_SKIP_XSD = "skip-xsd";
+    const OPTION_URL_REWRITES = 'url-rewrites';
     const OPTION_REDIRECTS = 'redirects';
     const OPTION_CATEGORY_PATH_URLS = "category-path-urls";
     const OPTION_M2EPRO = "m2epro";
@@ -173,6 +174,13 @@ class ProductImportCommand extends Command
                 ImportConfig::PRODUCT_TYPE_CHANGE_NON_DESTRUCTIVE
             ),
             new InputOption(
+                self::OPTION_URL_REWRITES,
+                null,
+                InputOption::VALUE_OPTIONAL,
+                'url_rewrite: update (default) or skip product url rewrites (then run bigbridge:product:urlrewrite)',
+                ImportConfig::UPDATE_PRODUCT_REWRITES
+            ),
+            new InputOption(
                 self::OPTION_REDIRECTS,
                 null,
                 InputOption::VALUE_OPTIONAL,
@@ -233,6 +241,7 @@ class ProductImportCommand extends Command
         $config->duplicateUrlKeyStrategy = $input->getOption(self::OPTION_URL_KEY_STRATEGY);
         $config->emptyTextValueStrategy = $input->getOption(self::OPTION_EMPTY_TEXT);
         $config->emptyNonTextValueStrategy = $input->getOption(self::OPTION_EMPTY_NON_TEXT);
+        $config->handleProductRewrites = $input->getOption(self::OPTION_URL_REWRITES);
         $config->handleRedirects = $input->getOption(self::OPTION_REDIRECTS);
         $config->handleCategoryRewrites = $input->getOption(self::OPTION_CATEGORY_PATH_URLS);
         $config->imageSourceDir = $this->guessImageSourceDir($fileName, $input->getOption(self::OPTION_IMAGE_SOURCE_DIR));

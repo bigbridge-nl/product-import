@@ -146,6 +146,12 @@ If you don't need urls with category paths, and remove existing redirects, use
 
     category-path-urls=delete
 
+To skip product url rewrites, use
+
+    url-rewrites=skip
+
+Product urls then go out of date: new products get no url, and changes to url_key, visibility or categories are ignored. Run `bin/magento bigbridge:product:urlrewrite` afterwards.
+
 ### M2EPro updates
 
 [M2EPro](https://m2epro.com/) is an extension that synchronizes data with several sales channels.
