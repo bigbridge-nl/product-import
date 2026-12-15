@@ -94,7 +94,9 @@ class ImageStorage
             $imagePath = $config->imageSourceDir . DIRECTORY_SEPARATOR . $imagePath;
         }
 
-        if (!preg_match('/\.(png|jpg|jpeg|gif)$/i', $imagePath)) {
+        $pathPart = Image::getPathPart($imagePath);
+
+        if (!preg_match('/\.(png|jpg|jpeg|gif)$/i', $pathPart)) {
             $product->addError("Filetype not allowed (use .jpg, .png or .gif): " . $imagePath);
             return null;
         }
@@ -110,7 +112,7 @@ class ImageStorage
             }
         }
 
-        $temporaryStoragePath = $config->imageCacheDir . '/' . md5($imagePath) . '-' . basename($imagePath);
+        $temporaryStoragePath = $config->imageCacheDir . '/' . md5($imagePath) . '-' . basename($pathPart);
 
         // keep temporary file?
         if (file_exists($temporaryStoragePath)) {

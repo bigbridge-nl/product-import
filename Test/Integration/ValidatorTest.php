@@ -221,6 +221,8 @@ class ValidatorTest extends \Magento\TestFramework\TestCase\AbstractController
             [__DIR__ . "/../images/no-image.txt", "Filetype not allowed (use .jpg, .png or .gif): " . __DIR__ . "/../images/no-image.txt"],
             ["https://en.wikipedia.org/static/images/project-logos/not-enwiki.png", "Image url returned 404 (Not Found): https://en.wikipedia.org/static/images/project-logos/not-enwiki.png"],
             ["https://en.wikipedia.org/static/images/project-logos/enwiki.png", ""],
+            ["https://en.wikipedia.org/static/images/project-logos/enwiki.png?ts=1795119851", ""],
+            ["https://example.com/no-image.txt?name=duck.jpg", "Filetype not allowed (use .jpg, .png or .gif): https://example.com/no-image.txt?name=duck.jpg"],
         ];
 
         foreach ($tests as $test) {
