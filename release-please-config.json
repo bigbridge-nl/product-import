@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "php",
+  "include-v-in-tag": false,
+  "include-component-in-tag": false,
+  "bootstrap-sha": "333e4e19795ef2cf74ad0e96a182e7adc0825bf1",
+  "packages": {
+    ".": {
+      "package-name": "bigbridge/product-import",
+      "changelog-path": "CHANGELOG.md"
+    }
+  }
+}
