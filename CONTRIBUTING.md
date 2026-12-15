@@ -10,12 +10,11 @@ Please read the text below if you do.
 * Check if the code runs on PHP 7.1
 * Run the [integration tests](doc/integration-tests.md)
 * Run the benchmark test before and after the change to see if the code has not become slower
-* Add a comment about the version in CHANGELOG.md
 * If relevant, add the feature to README.md
 * If relevant, create an example xml file in doc/example
-* Commit the code `git add . ; git commit ; git push`
-* Add a tag and push the code `git tag 1.2.3 ; git push origin 1.2.3`
-* Create a title and description for the release [https://github.com/bigbridge-nl/product-import/releases](here)
+* Use [Conventional Commits](https://www.conventionalcommits.org/) for the commits (or the squash-merge title) that land on master, e.g. `feat: option to skip product url rewrites` or `fix: duplicate key on catalog_url_rewrite_product_category`. Use `feat!:` or a `BREAKING CHANGE:` footer for breaking changes.
+* [release-please](https://github.com/googleapis/release-please) keeps a release pull request open that bumps the version and updates CHANGELOG.md from those commits. You may edit the changelog text in that pull request before merging it.
+* Merging the release pull request creates the tag (e.g. `1.10.0`, no `v` prefix) and the GitHub release
 * Packagist is updated automatically (via [https://github.com/bigbridge-nl/product-import/settings/hooks](a webhook), but check [https://packagist.org/packages/bigbridge/product-import](if it is)
 
 The library doesn't use branches for new features. It just adds tags. There is no version in composer.json. Bugs are only fixed in the last minor version. 
